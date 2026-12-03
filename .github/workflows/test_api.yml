@@ -27,9 +27,20 @@ jobs:
           python -c '
           import os, cloudscraper
           scraper = cloudscraper.create_scraper()
-          url = os.environ["ICHANCY_BASE_URL"].rstrip("/") + "/global/api/UserApi/signIn"
-          r = scraper.post(url, json={"username": os.environ["ICHANCY_USERNAME"], "password": os.environ["ICHANCY_PASSWORD"]}, timeout=20)
+          base = os.environ["ICHANCY_BASE_URL"].strip().rstrip("/")
+          user = os.environ["ICHANCY_USERNAME"].strip()
+          pwd = os.environ["ICHANCY_PASSWORD"].strip()
+          headers = {
+              "Accept": "application/json, text/plain, */*",
+              "Content-Type": "application/json",
+              "Origin": base,
+              "Referer": base + "/",
+          }
+          g = scraper.get(base + "/", headers={"Accept": "text/html,*/*"}, timeout=20)
+          print("GET_STATUS:", g.status_code)
+          url = base + "/global/api/UserApi/signIn"
+          r = scraper.post(url, json={"username": user, "password": pwd}, headers=headers, timeout=20)
           print("STATUS:", r.status_code)
-          print("CONTENT-TYPE:", r.headers.get("Content-Type"))
-          print("BODY:", r.text[:300])
+          print("HEADERS:", dict(r.headers))
+          print("BODY:", r.text[:600])
           '
