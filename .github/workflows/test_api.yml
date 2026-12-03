@@ -36,11 +36,9 @@ jobs:
               "Origin": base,
               "Referer": base + "/",
           }
-          g = scraper.get(base + "/", headers={"Accept": "text/html,*/*"}, timeout=20)
-          print("GET_STATUS:", g.status_code)
-          url = base + "/global/api/UserApi/signIn"
+          url = base + "/global/api/UserApi/signin"
           r = scraper.post(url, json={"username": user, "password": pwd}, headers=headers, timeout=20)
           print("STATUS:", r.status_code)
-          print("HEADERS:", dict(r.headers))
-          print("BODY:", r.text[:600])
+          print("CONTENT-TYPE:", r.headers.get("Content-Type"))
+          print("BODY:", r.text[:500])
           '
