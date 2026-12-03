@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>عجلة الحظ</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: Tahoma, Arial, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #1b2735 0%, #090a0f 100%);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      text-align: center;
+    }
+    .wheel-wrapper {
+      position: relative;
+      width: 310px;
+      height: 310px;
+      margin: 10px auto 20px;
+    }
+    .pointer {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 14px solid transparent;
+      border-right: 14px solid transparent;
+      border-top: 26px solid #ffcc00;
+      z-index: 10;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.6));
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      border: 8px solid #d4af37;
+      box-shadow: 0 0 25px rgba(212, 175, 55, 0.45);
+      transition: transform 4.5s cubic-bezier(0.15, 0.85, 0.25, 1);
+    }
+    .center-cap {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ff5f6d, #b31217);
+      border: 3px solid #fff;
+      box-shadow: 0 0 12px rgba(0,0,0,0.7);
+      z-index: 5;
+    }
+    .status-box {
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 28px;
+      padding: 12px 22px;
+      margin-bottom: 16px;
+      font-size: 14px;
+      width: 100%;
+      max-width: 340px;
+    }
+    .card {
+      background: rgba(25, 32, 48, 0.9);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 18px;
+      padding: 16px;
+      width: 100%;
+      max-width: 340px;
+    }
+    .btn {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 28px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+    .btn-real {
+      background: linear-gradient(180deg, #2ecc71, #1e8449);
+      color: #fff;
+    }
+    .btn-demo {
+      background: linear-gradient(180deg, #ffd54f, #f59e0b);
+      color: #111;
+    }
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .note {
+      font-size: 12px;
+      color: #cbd5e1;
+      line-height: 1.5;
+      margin: 4px 0 0;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="wheel-wrapper">
+    <div class="pointer"></div>
+    <canvas id="wheel" width="400" height="400"></canvas>
+    <div class="center-cap"></div>
+  </div>
+
+  <div class="status-box" id="statusText">اختر لفة مجانية أو جرّب العجلة باللفة التجريبية</div>
+
+  <div class="card">
+    <button class="btn btn-real" id="realBtn" onclick="spinWheel(false)">🎡 لفة مجانية</button>
+    <button class="btn btn-demo" id="demoBtn" onclick="spinWheel(true)">لفة تجريبية</button>
+    <p class="note">اللفة التجريبية مخصصة لتجربة العجلة فقط، وليست لعباً حقيقياً ولا يتم صرف أي جائزة عليها.</p>
+  </div>
+
+  <script>
+    const tg = window.Telegram.WebApp;
+    tg.expand();
+
+    const segments = [
+      { label: "100 ليرة جديدة", value: 100, color: "#1e293b" },
+      { label: "استرداد 5%", value: 15, color: "#991b1b" },
+      { label: "10 ليرة جديدة", value: 10, color: "#1e293b" },
+      { label: "مضاعفة نقاط", value: 25, color: "#991b1b" },
+      { label: "200 ليرة جديدة", value: 200, color: "#1e293b" },
+      { label: "بونص 5% إيداع", value: 20, color: "#15803d" },
+      { label: "صارت امفورتي تأثير ضرر", value: 0, color: "#7c2d12" }
+    ];
+
+    const canvas = document.getElementById("wheel");
+    const ctx = canvas.getContext("2d");
+    const num = segments.length;
+    const arc = (2 * Math.PI) / num;
+    let currentRotation = 0;
+    let isSpinning = false;
+
+    function drawWheel() {
+      const cx = 200, cy = 200, r = 195;
+      for (let i = 0; i < num; i++) {
+        const angle = i * arc - Math.PI / 2;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, r, angle, angle + arc);
+        ctx.closePath();
+        ctx.fillStyle = segments[i].color;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(angle + arc / 2);
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 14px Tahoma";
+        ctx.fillText(segments[i].label, r - 16, 5);
+        ctx.restore();
+      }
+    }
+    drawWheel();
+
+    function spinWheel(isDemo) {
+      if (isSpinning) return;
+      isSpinning = true;
+      document.getElementById("realBtn").disabled = true;
+      document.getElementById("demoBtn").disabled = true;
+
+      const winIndex = Math.floor(Math.random() * num);
+      const degPerSlice = 360 / num;
+      const targetAngle = 360 - (winIndex * degPerSlice + degPerSlice / 2);
+      const extraSpins = 360 * 6;
+      currentRotation += extraSpins + ((targetAngle - (currentRotation % 360) + 360) % 360);
+
+      canvas.style.transform = `rotate(${currentRotation}deg)`;
+
+      setTimeout(() => {
+        const prize = segments[winIndex];
+        isSpinning = false;
+        document.getElementById("realBtn").disabled = false;
+        document.getElementById("demoBtn").disabled = false;
+
+        if (isDemo) {
+          document.getElementById("statusText").innerText = `نتيجة اللفة التجريبية: ${prize.label} (تجريبي فقط)`;
+        } else {
+          document.getElementById("statusText").innerText = `🎉 مبروك ربحت: ${prize.label}!`;
+          setTimeout(() => {
+            tg.sendData(JSON.stringify({
+              action: "free_spin_win",
+              label: prize.label,
+              amount: prize.value
+            }));
+          }, 1200);
+        }
+      }, 4600);
+    }
+  </script>
+</body>
+</html>
