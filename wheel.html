@@ -15,7 +15,7 @@ canvas{display:block;width:100%;border-radius:50%;box-shadow:0 0 0 7px var(--gol
 .pin{position:absolute;top:-16px;left:50%;margin-left:-18px;border:18px solid transparent;border-top:36px solid var(--gold);border-bottom:0;z-index:2}
 button{font-size:22px;font-weight:bold;padding:14px 60px;border:3px solid var(--gold);border-radius:40px;background:var(--main);color:#fff}
 button:disabled{opacity:.5}
-#res{min-height:30px;font-size:21px;font-weight:bold}
+#res{min-height:30px;font-size:21px;font-weight:bold;text-align:center}
 </style>
 </head>
 <body>
@@ -51,14 +51,22 @@ P.forEach(function(p,i){
 x.beginPath();x.arc(360,360,70,0,7);x.fillStyle="#050d24";x.fill();
 x.lineWidth=10;x.strokeStyle="#ffcc33";x.stroke();
 x.font="70px sans-serif";x.textAlign="center";x.fillStyle="#ffcc33";x.fillText("⚡",360,385);
-var raw=new URLSearchParams(location.search).get("i");
+var q=new URLSearchParams(location.search);
+var raw=q.get("i");
 var i=Number(raw),ok=raw!==null&&[0,1,2,3].indexOf(i)>-1;
+var demo=q.get("demo")==="1"||!ok;
 var btn=document.getElementById("btn"),res=document.getElementById("res");
-if(!ok){btn.disabled=true;res.textContent="افتح العجلة من البوت";}
+var turns=0;
+if(demo){btn.textContent="لفة تجريبية ⚡";res.textContent="تجريبية بدون جائزة";}
 btn.onclick=function(){
- btn.disabled=true;
- c.style.transform="rotate("+(2160-(i+0.5)*90)+"deg)";
- setTimeout(function(){res.textContent="🎉 ربحت "+P[i][0];},5100);
+ btn.disabled=true;res.textContent="";
+ if(demo){i=Math.floor(Math.random()*4);}
+ turns++;
+ c.style.transform="rotate("+(2160*turns-(i+0.5)*90)+"deg)";
+ setTimeout(function(){
+  if(demo){res.textContent="تجربة: "+P[i][0]+" (ما بتنضاف)";btn.disabled=false;}
+  else{res.textContent="🎉 ربحت "+P[i][0];}
+ },5100);
 };
 </script>
 </body>
